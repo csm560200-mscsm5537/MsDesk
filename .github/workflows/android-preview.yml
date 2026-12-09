@@ -1,0 +1,69 @@
+name: Build MsDesk Android preview
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'app/**'
+      - 'build.gradle'
+      - 'settings.gradle'
+      - '.github/workflows/android-preview.yml'
+permissions:
+  contents: read
+concurrency:
+  group: msdesk-android-preview
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - name: Install Android SDK components
+        run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
+      - name: Build test APK
+        run: gradle --no-daemon :app:assembleDebug
+      - name: Verify APK and checksum
+        shell: bash
+        run: |
+          mkdir -p dist
+          cp app/build/outputs/apk/debug/app-debug.apk dist/MsDesk-preview.apk
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs dist/MsDesk-preview.apk
+          (cd dist && sha256sum MsDesk-preview.apk > SHA256SUMS.txt)
+          du -h dist/MsDesk-preview.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: MsDesk-preview
+          path: dist/
+          if-no-files-found: error
+  publish-preview:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: MsDesk-preview
+          path: dist
+      - name: Publish explicitly labeled test release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        shell: bash
+        run: |
+          (cd dist && sha256sum -c SHA256SUMS.txt)
+          tag="v1.9-preview.1"
+          if gh release view "$tag" >/dev/null 2>&1; then
+            echo "Preview already exists; leaving it unchanged. New build is available as a workflow artifact."
+            exit 0
+          fi
+          gh release create "$tag" dist/MsDesk-preview.apk dist/SHA256SUMS.txt --target "$GITHUB_SHA" --prerelease --title "MsDesk v1.9 Android test preview" --notes "Test-only debug-signed Android launcher. Requires separately installed official RustDesk. Not a standalone remote-control engine. Device owner approval and Android permissions remain required. No real-device testing yet. This APK contains no native CPU-specific libraries."
