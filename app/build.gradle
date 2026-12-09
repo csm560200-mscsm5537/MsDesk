@@ -1,0 +1,5 @@
+plugins { id 'com.android.application' }
+android { namespace 'com.msremote.mobile'; compileSdk 35
+ defaultConfig { applicationId 'com.msremote.mobile'; minSdk 23; targetSdk 35; versionCode 19; versionName '1.9-preview' }
+ compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+}

@@ -1,0 +1,38 @@
+package com.msremote.mobile;
+import android.app.*;
+import android.os.*;
+import android.content.*;
+import android.net.Uri;
+import android.graphics.Color;
+import android.graphics.Typeface;
+import android.graphics.drawable.*;
+import android.view.*;
+import android.widget.*;
+public class MainActivity extends Activity {
+ private static final String ENGINE="com.carriez.flutter_hbb";
+ private static final String APK="https://github.com/rustdesk/rustdesk/releases/download/1.5.4/rustdesk-1.5.4-aarch64-signed.apk";
+ private static final int NAVY=0xff102d55, BLUE=0xff0869df, INK=0xff132d4e, MUTED=0xff536477, LINE=0xffcad8e9, LIGHT=0xfff0f5fc;
+ private LinearLayout body; private EditText remote, own; private TextView state;
+ int dp(float n){return (int)(n*getResources().getDisplayMetrics().density+0.5f);}
+ GradientDrawable shape(int c,int radius,int border){GradientDrawable d=new GradientDrawable();d.setColor(c);d.setCornerRadius(dp(radius));if(border!=0)d.setStroke(dp(1),border);return d;}
+ LinearLayout column(){LinearLayout l=new LinearLayout(this);l.setOrientation(LinearLayout.VERTICAL);return l;}
+ TextView text(LinearLayout into,String t,int size,int color,boolean bold){TextView v=new TextView(this);v.setText(t);v.setTextSize(size);v.setTextColor(color);if(bold)v.setTypeface(null,Typeface.BOLD);v.setPadding(0,dp(4),0,dp(4));into.addView(v,new LinearLayout.LayoutParams(-1,-2));return v;}
+ LinearLayout card(){LinearLayout c=column();c.setPadding(dp(14),dp(12),dp(14),dp(12));c.setBackground(shape(0xfffbfcff,14,LINE));LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);lp.bottomMargin=dp(10);body.addView(c,lp);return c;}
+ void button(LinearLayout c,String label,boolean primary,Runnable r){Button b=new Button(this);b.setText(label);b.setTextSize(14);b.setAllCaps(false);b.setTypeface(null,Typeface.BOLD);b.setTextColor(primary?Color.WHITE:INK);b.setMinimumHeight(dp(48));b.setPadding(dp(12),dp(8),dp(12),dp(8));StateListDrawable states=new StateListDrawable();states.addState(new int[]{android.R.attr.state_pressed},shape(primary?0xff03469e:0xffc5d9f4,9,0xff83a8df));states.addState(new int[]{android.R.attr.state_focused},shape(primary?0xff0858be:0xffdce9fa,9,BLUE));states.addState(new int[]{},shape(primary?BLUE:LIGHT,9,primary?BLUE:LINE));b.setBackground(states);b.setOnClickListener(v->r.run());LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,-2);p.topMargin=dp(7);c.addView(b,p);}
+ EditText field(LinearLayout c,String hint,String value){EditText e=new EditText(this);e.setHint(hint);e.setSingleLine(true);e.setText(value);e.setTextSize(17);e.setTextColor(INK);e.setHintTextColor(MUTED);e.setInputType(android.text.InputType.TYPE_CLASS_TEXT|android.text.InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);e.setPadding(dp(12),dp(9),dp(12),dp(9));e.setBackground(shape(Color.WHITE,8,LINE));e.setMinHeight(dp(48));c.addView(e,new LinearLayout.LayoutParams(-1,-2));return e;}
+ boolean installed(){return getPackageManager().getLaunchIntentForPackage(ENGINE)!=null;}
+ void browser(String url){try{startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse(url)));}catch(ActivityNotFoundException ex){toast("브라우저가 필요합니다.");}}
+ void toast(String s){Toast.makeText(this,s,Toast.LENGTH_LONG).show();}
+ void openEngine(){Intent i=getPackageManager().getLaunchIntentForPackage(ENGINE);if(i!=null){try{startActivity(i);}catch(ActivityNotFoundException ex){toast("공식 엔진 실행 실패");}}else new AlertDialog.Builder(this).setTitle("공식 RustDesk 엔진 설치").setMessage("ARM64 공식 APK 다운로드 페이지를 열까요? Android 설치 승인이 필요합니다.").setPositiveButton("다운로드",(d,w)->browser(APK)).setNegativeButton("취소",null).show();}
+ void copy(String s){((android.content.ClipboardManager)getSystemService(CLIPBOARD_SERVICE)).setPrimaryClip(ClipData.newPlainText("기기 ID",s));toast("ID를 복사했습니다.");}
+ String id(EditText e){return e.getText().toString().trim().replace(" ","");}
+ boolean valid(String s){return s.matches("[A-Za-z0-9_-]{3,64}");}
+ void approvalSetup(){new AlertDialog.Builder(this).setTitle("접속 승인 설정").setMessage("공식 RustDesk → 화면 공유 → 메뉴 → 승인 방식: 클릭만(Click).\n화면 캡처와 입력 제어(RustDesk Input)를 직접 승인한 뒤 서비스를 시작하세요.\n접속 요청이 오면 상대 ID를 확인하고 수락하세요.").setPositiveButton("공식 엔진 열기",(d,w)->openEngine()).setNegativeButton("닫기",null).show();}
+ void header(){LinearLayout h=card();GradientDrawable g=new GradientDrawable(GradientDrawable.Orientation.TL_BR,new int[]{NAVY,0xff123f79,0xff075bbc});g.setCornerRadius(dp(14));h.setBackground(g);LinearLayout row=new LinearLayout(this);row.setGravity(Gravity.CENTER_VERTICAL);ImageView im=new ImageView(this);im.setImageResource(R.drawable.ic_launcher);row.addView(im,new LinearLayout.LayoutParams(dp(52),dp(52)));LinearLayout labels=column();LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(0,-2,1);p.leftMargin=dp(12);row.addView(labels,p);text(labels,"MsDesk",20,Color.WHITE,true);text(labels,"Android · Windows · RustDesk",12,0xffd4e6ff,false);h.addView(row);state=text(h,"공식 엔진 확인 중",13,0xffe3efff,true);state.setPadding(dp(10),dp(8),dp(10),dp(8));state.setBackground(shape(0xff102b49,8,0xff5478a2));}
+ @Override public void onCreate(Bundle b){super.onCreate(b);getWindow().setStatusBarColor(NAVY);getWindow().setNavigationBarColor(NAVY);ScrollView sc=new ScrollView(this);sc.setFillViewport(true);sc.setBackgroundColor(0xffe8eff8);body=column();body.setPadding(dp(12),dp(12),dp(12),dp(24));body.setFocusableInTouchMode(true);sc.addView(body);setContentView(sc);if(Build.VERSION.SDK_INT>=35){sc.setOnApplyWindowInsetsListener((v,insets)->{android.graphics.Insets i=insets.getInsets(WindowInsets.Type.systemBars()|WindowInsets.Type.displayCutout());v.setPadding(i.left,i.top,i.right,i.bottom);return insets;});sc.requestApplyInsets();}header();
+ LinearLayout host=card();text(host,"▣  내 ID / 서버",18,BLUE,true);text(host,"접속받기 · RustDesk에서 확인한 내 ID를 직접 등록",13,MUTED,false);own=field(host,"내 스마트폰 ID",getPreferences(0).getString("own",""));button(host,"내 ID 저장 및 복사",false,()->{String s=id(own);if(!valid(s)){toast("유효한 ID를 입력하세요.");return;}getPreferences(0).edit().putString("own",s).apply();copy(s);});button(host,"접속 승인 설정",true,this::approvalSetup);button(host,"접근성 설정 열기",false,()->startActivity(new Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS)));button(host,"화면 공유 / 접속 승인 열기",false,this::openEngine);
+ LinearLayout client=card();text(client,"↔  원격 연결 / 클라이언트",18,BLUE,true);text(client,"상대 기기 ID",13,INK,true);remote=field(client,"ID를 입력하세요",getPreferences(0).getString("remote",""));button(client,"ID 복사 / 원격 연결 열기",true,()->{String s=id(remote);if(!valid(s)){toast("상대 기기 ID를 확인하세요.");return;}getPreferences(0).edit().putString("remote",s).apply();copy(s);openEngine();});button(client,"파일 전송 열기",false,this::openEngine);text(client,"공식 엔진에서 ID를 붙여넣고 상대방의 승인을 받으세요. 파일 전송은 기기 메뉴에서 선택합니다.",13,MUTED,false);
+ LinearLayout screen=card();text(screen,"▣  원격 화면",18,BLUE,true);button(screen,"화면 비율 / 확대 설정 열기",false,this::openEngine);text(screen,"화면 크기와 확대는 실제 RustDesk 원격 세션에서 조절합니다.",13,MUTED,false);
+ LinearLayout settings=card();text(settings,"설치 및 사용 안내",18,BLUE,true);button(settings,"공식 엔진 다운로드 (ARM64)",false,()->browser(APK));button(settings,"사용 안내",false,()->browser("https://rustdesk.com/docs/ko/client/android/"));button(settings,"앱 정보 / 삭제",false,()->startActivity(new Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,Uri.parse("package:"+getPackageName()))));text(settings,"v1.9 테스트 · 별도 공식 엔진 사용 · 접속 상태 및 승인 알림은 엔진에서 확인",12,MUTED,false);body.requestFocus();}
+ @Override protected void onResume(){super.onResume();if(state!=null){boolean yes=installed();state.setText(yes?"●  엔진 설치됨 · 연결 상태는 엔진에서 확인":"●  공식 엔진 설치 필요");state.setTextColor(yes?0xff91f3b5:0xffffd18b);}}
+}
